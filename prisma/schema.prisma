@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String
+  image       String?
+  description String
+  recipes     Recipe[]
+}
+
+model User {
+  id Int @id @default(autoincrement())
+  name String 
+  profileImage String?
+  email String @unique
+  password String
+  username String @unique
+  cratedAt DateTime @default(now())
+  updatedAt DateTime @default(now()) 
+  refreshToken String?
+}
+
+model Recipe {
+  id  Int @id @default(autoincrement())
+  name        String
+  description String
+  image       String
+  cookTime    Int
+  categoryId  Int
+  ingredients Ingredient[]
+  steps       Step[]
+  category    Category     @relation(fields: [categoryId], references: [id])
+}
+
+
+model Ingredient {
+  id        Int    @id @default(autoincrement())
+  name      String
+  quantity  String
+  unit      String
+  recipeId  Int
+  recipe    Recipe @relation(fields: [recipeId], references: [id])
+}
+
+model Step {
+  id          Int    @id @default(autoincrement())
+  stepNumber  Int
+  instruction String
+  recipeId    Int
+  recipe      Recipe @relation(fields: [recipeId], references: [id])
+}
