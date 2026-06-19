@@ -106,16 +106,54 @@ const loginUser = async (req, res) => {
     const loggedInUser = await prisma.user.update({
       where: { id: user.id },
       data: { refreshToken },
+      omit: {
+        password: true,
+        refreshToken: true,
+      },
     });
 
-    res.status(200).json({
-      message: "User logged in successfully",
-      user: loggedInUser,
-      accessToken,
-    });
+    const options = {
+      httpOnly: true,
+      secure: true,
+    };
+
+    res
+      .status(200)
+      .cookie("refreshToken", refreshToken, options)
+      .cookie("accessToken", accessToken, options)
+      .json({
+        message: "User logged in successfully",
+        user: loggedInUser,
+      });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-module.exports = { registerUser, loginUser };
+const logoutUser = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const loggedOutUser = await prisma.user.update({
+      where: { id: userId },
+      data: { refreshToken: null },
+      omit: {
+        password: true,
+        refreshToken: true,
+      },
+    });
+
+    return res
+      .status(200)
+      .clearCookie("refreshToken")
+      .clearCookie("accessToken")
+      .json({
+        message: "User logged out successfully",
+        user: loggedOutUser,
+      });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { registerUser, loginUser, logoutUser };
