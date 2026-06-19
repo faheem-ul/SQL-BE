@@ -70,12 +70,52 @@ const registerUser = async (req, res) => {
       data: { refreshToken },
     });
 
-    res
-      .status(200)
-      .json({ message: "User registered successfully", user: newUser });
+    res.status(200).json({
+      message: "User registered successfully",
+      user: newUser,
+      acessTokenSentOnFE: accessToken,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-module.exports = { registerUser };
+const loginUser = async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ message: "Email and password are required" });
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+
+    if (!user || !isPasswordValid) {
+      return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    //if user is there then generate access token and refresh token
+    const accessToken = generateAccessToken(user);
+    const refreshToken = generateRefreshToken(user);
+
+    // set the token in the database for the user
+    const loggedInUser = await prisma.user.update({
+      where: { id: user.id },
+      data: { refreshToken },
+    });
+
+    res.status(200).json({
+      message: "User logged in successfully",
+      user: loggedInUser,
+      accessToken,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { registerUser, loginUser };
